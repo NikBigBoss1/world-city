@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World City: how many people, and how rich?</title>
+<meta name="description" content="People, GDP per person and GDP of 158 countries, 1960 to 2025, as a 3D city.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>World City: how many people, and how rich?</h1>
+    <p class="lead">Every building is a country. See how 158 countries grew from 1960 to 2025, and click two of them to compare.</p>
+    <p class="key"><span><span id="size">Ground area</span> = <b>people</b></span> <span>Height = <b>GDP per person</b></span> <span><span id="volume">Volume</span> = <b>GDP</b></span></p>
+  </div>
+  <div class="switch" role="group" aria-label="View">
+    <button id="view3d" aria-pressed="true">3D city</button>
+    <button id="view2d" aria-pressed="false">Flat chart</button>
+  </div>
+</header>
+
+<main>
+  <section id="stage">
+    <canvas id="city" aria-label="3D city of countries"></canvas>
+    <div id="labels" aria-hidden="true"></div>
+    <svg id="flat" hidden role="img" aria-label="Flat chart: width is people, height is GDP per person"></svg>
+    <div id="tip" hidden></div>
+    <p id="step" aria-live="polite"></p>
+    <p id="hint">Drag to turn, scroll to zoom</p>
+  </section>
+  <aside>
+    <div class="pair">
+      <div><i class="n1">1</i><select id="one" aria-label="First country"><option value="">First country</option></select></div>
+      <div><i class="n2">2</i><select id="two" aria-label="Second country"><option value="">Second country</option></select></div>
+      <button id="clear" hidden>Clear and see all countries</button>
+    </div>
+    <div id="panel"></div>
+  </aside>
+</main>
+
+<footer>
+  <div class="time">
+    <button id="play">Play</button>
+    <input id="year" type="range" step="1" aria-label="Year">
+    <output id="yearText" for="year"></output>
+  </div>
+  <div id="chips" role="group" aria-label="Show or hide continents"></div>
+  <p class="source">Data: World Bank, GDP per person in US dollars at 2015 prices (without inflation).
+    Countries with more than 1 million people. <span id="count"></span></p>
+</footer>
+
+<script src="data.js"></script>
+<script src="three.bundle.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
