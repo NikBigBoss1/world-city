@@ -51,10 +51,13 @@ function buildCity() {
   const GAP = 2.2, blocks = {};
   for (const region of Object.keys(COLORS)) {
     const lots = DATA.countries.filter(c => c.region === region)
-      .map(c => ({ c, size: Math.sqrt(Math.max(...c.people) / 1000) })).sort((a, b) => b.size - a.size);
+      .map(c => {
+        const size = Math.sqrt(Math.max(...c.people) / 1000), last = c.income.filter(v => v != null).pop();
+        return { c, size, order: last * Math.sqrt(size) };
+      }).sort((a, b) => a.order - b.order);
     const width = Math.sqrt(lots.reduce((s, l) => s + (l.size + GAP) ** 2, 0)) * (region === "Asia" ? 1.45 : 1.25);
     let x = 0, z = 0, row = 0, max = 0;
-    for (const lot of lots) {                       // large countries in front, small ones behind
+    for (const lot of lots) {                       // small and low buildings in front, large and tall ones behind
       if (x > 0 && x + lot.size > width) { x = 0; z += row + GAP; row = 0; }
       lot.x = x + lot.size / 2; lot.z = -z - lot.size / 2;
       x += lot.size + GAP; row = Math.max(row, lot.size); max = Math.max(max, x - GAP);
@@ -114,11 +117,25 @@ function buildCity() {
   scene.add(new T.LineSegments(line, new T.LineBasicMaterial({ color: "#8a929c" })));
 
   const target = new T.Vector3(total / 2 - 2, 17, back / 2 - 2);
+  // Start view: move the camera until the whole city fits into the window
+  const corners = [[rulerX - 2, 0, back], [rulerX - 2, 100 * HEIGHT, back], [total, 0, 8], [-2, 0, 10], [total, 0, back]];
+  for (const i of items) corners.push([i.mesh.position.x, Math.max(...i.c.income) / 1000 * HEIGHT, i.mesh.position.z]);
   function home() {
-    const wide = Math.max(1, 1.6 / camera.aspect);
-    camera.position.set(target.x - 75 * wide, target.y + 235 * wide, target.z + 440 * wide);
-    controls.target.copy(target);
-    controls.minDistance = 60; controls.maxDistance = 1100 * wide;
+    const way = new T.Vector3(-75, 250, 430).normalize(), p = new T.Vector3(), mid = target.clone();
+    const top = 1 - 2 * 50 / H, low = -1 + 2 * 8 / H;
+    const left = -1 + 2 * 66 / W, right = 1 - 2 * 10 / W;         // space for the numbers of the ruler
+    let d = 200;
+    for (let n = 0; n < 60; n++) {
+      camera.position.copy(mid).addScaledVector(way, d); camera.lookAt(mid); camera.updateMatrixWorld();
+      let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+      for (const c of corners) { p.set(...c).project(camera); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+      const half = Math.tan(camera.fov * Math.PI / 360) * d, up = new T.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+      const side = new T.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+      mid.addScaledVector(up, ((y0 + y1) / 2 - (top + low) / 2) * half * 0.7).addScaledVector(side, ((x0 + x1) / 2 - (left + right) / 2) * half * camera.aspect * 0.7);
+      d *= 1 + 0.7 * (Math.max((x1 - x0) / (right - left), (y1 - y0) / (top - low)) - 1);
+    }
+    controls.target.copy(mid);
+    controls.minDistance = 60; controls.maxDistance = d * 2.2;
   }
 
   // Labels: the most important countries first, never on top of each other
